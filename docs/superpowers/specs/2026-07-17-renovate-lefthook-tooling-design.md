@@ -31,8 +31,9 @@ without weakening the repo's existing supply-chain and Corepack policies:
 ## Current State (verified 2026-07-17)
 
 - No `.husky/`, no `.lefthook/`, no `core.hooksPath`, no custom `.git/hooks`.
-- No `.nvmrc`. `package.json` sets `engines.node: ">=22"` and
-  `packageManager: "pnpm@11.13.1"` (Corepack).
+- No `.nvmrc`. `package.json` currently sets `engines.node: ">=22"` and
+  `packageManager: "pnpm@11.13.1"` (Corepack). This work bumps the Node floor to
+  `>=24` (see Components 1 and 4).
 - No `.github/` directory (no CI, no Renovate config).
 - `corepack` is available locally (0.34.6).
 - `pnpm-workspace.yaml` has `minimumReleaseAgeExclude` but **no explicit base
@@ -44,6 +45,10 @@ without weakening the repo's existing supply-chain and Corepack policies:
 
 ## Component 1 — Lefthook install & wiring
 
+- **Bump `engines.node` in the root `package.json` to `">=24"`** (was `">=22"`),
+  keeping it in sync with `.nvmrc` (Component 4) and the CI `setup-node` step.
+  Also update the `README.md` "Prerequisites" line (currently "Node >= 22") to
+  match, so the runbook and `engines` don't contradict.
 - Add `lefthook` as a **root `devDependency`**.
 - Add `"prepare": "lefthook install"` to the **root** `package.json` `scripts`.
   Rationale: the root project's own lifecycle scripts are not subject to the
@@ -159,10 +164,10 @@ Adaptations vs. the source script:
 Add repo-root `.nvmrc` containing:
 
 ```
-22
+24
 ```
 
-Matches `engines.node: ">=22"`; gives the post-checkout nvm step and the CI
+Matches the bumped `engines.node: ">=24"`; gives the post-checkout nvm step and the CI
 `setup-node` step a single source for the Node version. Renovate's `nvm` manager
 keeps it updated.
 
@@ -250,7 +255,8 @@ jobs:
 
 | Action | Path | Purpose |
 |--------|------|---------|
-| Modify | `package.json` (root) | Add `lefthook` devDep + `prepare` script |
+| Modify | `package.json` (root) | Bump `engines.node` to `>=24`; add `lefthook` devDep + `prepare` script |
+| Modify | `README.md` | Update "Prerequisites" Node version to `>= 24` |
 | Create | `lefthook.yml` | `pre-commit` + `post-checkout` hook config |
 | Create | `.lefthook/post-checkout/sync.sh` | Adapted branch-setup script (executable) |
 | Create | `.nvmrc` | Node version (`22`) |
@@ -278,7 +284,8 @@ Hooks and config are not unit-tested; they are verified behaviorally:
 - Do not weaken pnpm supply-chain policy (`minimumReleaseAge`,
   `minimumReleaseAgeExclude`) or `allowBuilds`.
 - Corepack owns pnpm; never `npm install -g pnpm`.
-- Node ≥ 22; `.nvmrc` is the single Node-version source for hooks and CI.
+- Node ≥ 24; `engines.node` and `.nvmrc` stay in sync and are the single
+  Node-version source for hooks and CI.
 - `pre-commit` must be bypassable (`--no-verify`) and must not run in merge/rebase.
 - `post-checkout` must be a no-op in CI and on file (non-branch) checkouts.
 ```
