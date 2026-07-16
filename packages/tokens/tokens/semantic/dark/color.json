@@ -1,0 +1,16 @@
+{
+  "color": {
+    "$type": "color",
+    "bg": { "default": { "$value": "{color.slate.900}" }, "surface": { "$value": "{color.slate.800}" } },
+    "text": { "default": { "$value": "{color.white}" }, "muted": { "$value": "{color.slate.200}" } },
+    "border": { "default": { "$value": "{color.slate.800}" } },
+    "accent": { "$value": "{color.blue.700}" },
+    "accent-contrast": { "$value": "{color.white}" }
+  },
+  "chart": {
+    "$type": "color",
+    "1": { "$value": "{color.blue.700}" },
+    "2": { "$value": "{color.green.500}" },
+    "grid": { "$value": "{color.slate.800}" }
+  }
+}
