@@ -14,7 +14,7 @@
 
 - Node **≥ 24**; `engines.node` (`">=24"`) and `.nvmrc` (`lts/krypton`, the Node 24 LTS line) stay in sync and are the single Node-version source for hooks and CI.
 - **Corepack owns pnpm** — never `npm install -g pnpm`; use `corepack enable`.
-- Do **not** weaken pnpm supply-chain policy (`minimumReleaseAge`, `minimumReleaseAgeExclude`) or `allowBuilds`. Do not add Lefthook to `allowBuilds` — wire it via the root project's own `prepare` script.
+- Do **not** weaken pnpm supply-chain policy (`minimumReleaseAge`, `minimumReleaseAgeExclude`) or `allowBuilds`. The `lefthook` npm package ships a `postinstall`, so pnpm 11 **requires** an explicit `allowBuilds` decision for it (commands hard-fail otherwise); set `allowBuilds.lefthook: false` (build **declined** — the conservative choice; hooks still work via lefthook's `bin` wrapper). Do **not** approve it (`true`). Wire hooks via the root project's own `prepare` script.
 - `pre-commit` must be bypassable (`git commit --no-verify`) and must not run during merge/rebase.
 - `post-checkout` must be a no-op in CI (`$CI` set) and on file (non-branch) checkouts (`$3 = 0`).
 - Automerge is limited to **patch/minor devDependencies**; production `dependencies` and all `major` updates always require a human merge.
