@@ -3,6 +3,15 @@
 Turborepo monorepo: Hono Worker API (Cloudflare Workers + D1 + Access) and a
 React web app (Vite → Cloudflare Pages), sharing types via Hono RPC.
 
+## Architecture
+
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the system design (C4 context +
+container views, runtime/auth/deploy flows, and cross-cutting concerns). Each
+workspace unit has its own co-located `ARCHITECTURE.md`
+([api](apps/api/ARCHITECTURE.md) · [web](apps/web/ARCHITECTURE.md) ·
+[shared](packages/shared/ARCHITECTURE.md) · [tokens](packages/tokens/ARCHITECTURE.md) ·
+[ui](packages/ui/ARCHITECTURE.md) · [config](packages/config/ARCHITECTURE.md)).
+
 ## Prerequisites
 - Node >= 22, pnpm 11 (`corepack enable`)
 - A Cloudflare account + `wrangler login`
