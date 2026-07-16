@@ -1,8 +1,10 @@
-@import '@moonmarks/tokens/tokens.css';
-@import '@moonmarks/tokens/dark.css';
+@import "@moonmarks/tokens/tokens.css";
+@import "@moonmarks/tokens/dark.css";
 
 /* Base UI portal isolation + iOS Safari dialog fix. */
-:root { isolation: isolate; }
+:root {
+  isolation: isolate;
+}
 body {
   position: relative;
   margin: 0;

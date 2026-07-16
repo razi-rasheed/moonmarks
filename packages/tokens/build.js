@@ -51,7 +51,13 @@ const themes = [
   { name: 'light', selector: ':root', semanticOnly: false, emitTs: true, format: 'css/variables' },
   // Dark uses the custom css/theme-dark format (both selectors); its `selector`
   // is baked into that format, so none is passed here.
-  { name: 'dark', selector: undefined, semanticOnly: true, emitTs: false, format: 'css/theme-dark' },
+  {
+    name: 'dark',
+    selector: undefined,
+    semanticOnly: true,
+    emitTs: false,
+    format: 'css/theme-dark',
+  },
 ];
 
 for (const theme of themes) {

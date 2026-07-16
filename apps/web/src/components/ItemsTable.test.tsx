@@ -19,8 +19,11 @@ describe('ItemsTable', () => {
   it('calls onDelete with the row id', async () => {
     const onDelete = vi.fn();
     render(<ItemsTable items={rows} onDelete={onDelete} />);
-    const buttons = screen.getAllByRole('button', { name: /delete/i });
-    await userEvent.click(buttons[0]!);
+    const [firstDeleteButton] = screen.getAllByRole('button', { name: /delete/i });
+    if (!firstDeleteButton) {
+      throw new Error('expected at least one delete button to be rendered');
+    }
+    await userEvent.click(firstDeleteButton);
     expect(onDelete).toHaveBeenCalledWith('a');
   });
 });

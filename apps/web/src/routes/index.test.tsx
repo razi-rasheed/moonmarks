@@ -19,7 +19,10 @@ function wrap(ui: ReactNode) {
 
 describe('dashboard route', () => {
   it('renders the app title', () => {
-    const Dashboard = Route.options.component!;
+    const Dashboard = Route.options.component;
+    if (!Dashboard) {
+      throw new Error('dashboard route has no component');
+    }
     render(wrap(<Dashboard />));
     expect(screen.getByRole('heading', { name: 'moonmarks' })).toBeInTheDocument();
   });

@@ -1,1 +1,40 @@
 # moonmarks
+
+Turborepo monorepo: Hono Worker API (Cloudflare Workers + D1 + Access) and a
+React web app (Vite → Cloudflare Pages), sharing types via Hono RPC.
+
+## Prerequisites
+- Node >= 22, pnpm 11 (`corepack enable`)
+- A Cloudflare account + `wrangler login`
+
+## Install
+    pnpm install
+
+## Local development
+1. Create the local D1 database and apply migrations:
+       pnpm --filter @moonmarks/api exec wrangler d1 create moonmarks
+       # paste the printed database_id into apps/api/wrangler.jsonc
+       pnpm --filter @moonmarks/api db:migrate:local
+       pnpm --filter @moonmarks/api db:seed:local
+2. Enable the dev auth bypass:
+       cp apps/api/.dev.vars.example apps/api/.dev.vars   # ACCESS_DEV_BYPASS=true
+3. Run everything:
+       pnpm dev
+   - API (wrangler dev): http://localhost:8787
+   - Web (vite):        http://localhost:5173  (proxies /api → :8787)
+
+## Deploy (Topology A — separate Worker + Pages)
+1. Cloudflare Access: create ONE Access application scoped to the shared parent
+   domain (e.g. `*.moonmarks.example.com`). Copy the Application Audience (AUD)
+   tag into `apps/api/wrangler.jsonc` `ACCESS_AUD`, and set `ACCESS_TEAM_DOMAIN`
+   to `https://<team>.cloudflareaccess.com`. Ensure `ACCESS_DEV_BYPASS` is
+   `"false"` in the deployed config.
+2. Remote D1: `pnpm --filter @moonmarks/api db:migrate:remote`
+3. API Worker: `pnpm --filter @moonmarks/api deploy`  → api.moonmarks.<domain>
+4. Web (Pages): build and deploy `apps/web/dist`:
+       pnpm --filter @moonmarks/web build
+       pnpm --filter @moonmarks/web exec wrangler pages deploy dist --project-name moonmarks
+   Set `VITE_API_URL=https://api.moonmarks.<domain>` in the Pages build env.
+
+## Scripts (root)
+- `pnpm build` · `pnpm dev` · `pnpm lint` · `pnpm fmt` · `pnpm typecheck` · `pnpm test`
