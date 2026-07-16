@@ -2,33 +2,55 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 type Theme = 'light' | 'dark';
+// 'system' = no explicit choice: the CSS (prefers-color-scheme) drives, and we
+// leave the data-theme attribute off so the OS default applies.
+type ThemePreference = Theme | 'system';
 
 interface ThemeStore {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
   toggle: () => void;
 }
 
-function applyTheme(theme: Theme) {
-  document.documentElement.setAttribute('data-theme', theme);
+// The effective theme the user currently sees for a given preference.
+function systemTheme(): Theme {
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function resolve(preference: ThemePreference): Theme {
+  return preference === 'system' ? systemTheme() : preference;
+}
+
+// The theme-changer layer: 'system' clears the attribute (CSS + OS decide);
+// an explicit choice writes data-theme on <html>, which the token CSS picks up
+// and which overrides the OS preference.
+function apply(preference: ThemePreference) {
+  const root = document.documentElement;
+  if (preference === 'system') {
+    root.removeAttribute('data-theme');
+  } else {
+    root.setAttribute('data-theme', preference);
+  }
 }
 
 // Zustand v5 requires the curried create<T>()(...) form for correct inference.
 export const useThemeStore = create<ThemeStore>()(
   persist(
     (set, get) => ({
-      theme: 'light',
-      setTheme: (theme) => {
-        applyTheme(theme);
-        set({ theme });
+      preference: 'system',
+      setPreference: (preference) => {
+        apply(preference);
+        set({ preference });
       },
-      toggle: () => get().setTheme(get().theme === 'light' ? 'dark' : 'light'),
+      // Flip the *effective* theme (explicit, or the OS default) into an
+      // explicit override.
+      toggle: () => get().setPreference(resolve(get().preference) === 'dark' ? 'light' : 'dark'),
     }),
     {
       name: 'moonmarks-theme',
       storage: createJSONStorage(() => localStorage),
       onRehydrateStorage: () => (state) => {
-        if (state) applyTheme(state.theme);
+        if (state) apply(state.preference);
       },
     },
   ),

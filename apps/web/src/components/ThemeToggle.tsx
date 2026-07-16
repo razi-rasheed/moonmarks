@@ -1,11 +1,11 @@
 import { useThemeStore } from '../stores/theme';
 
 export function ThemeToggle() {
-  const theme = useThemeStore((s) => s.theme);
+  const preference = useThemeStore((s) => s.preference);
   const toggle = useThemeStore((s) => s.toggle);
   return (
     <button type="button" onClick={toggle}>
-      Theme: {theme}
+      Theme: {preference}
     </button>
   );
 }
