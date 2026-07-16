@@ -10,3 +10,8 @@ pre-commit:
       run: pnpm turbo run typecheck
     test:
       run: pnpm turbo run test
+
+post-checkout:
+  scripts:
+    "sync.sh":
+      runner: sh
