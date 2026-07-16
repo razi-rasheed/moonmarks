@@ -33,7 +33,7 @@ React web app (Vite → Cloudflare Pages), sharing types via Hono RPC.
 3. API Worker: `pnpm --filter @moonmarks/api deploy`  → api.moonmarks.<domain>
 4. Web (Pages): build and deploy `apps/web/dist`:
        pnpm --filter @moonmarks/web build
-       pnpm --filter @moonmarks/web exec wrangler pages deploy dist --project-name moonmarks
+       pnpm --filter @moonmarks/web deploy
    Set `VITE_API_URL=https://api.moonmarks.<domain>` in the Pages build env.
 
 ## Scripts (root)
