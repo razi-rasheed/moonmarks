@@ -24,7 +24,8 @@
     "@base-ui/react": "1.6.0",
     "@moonmarks/api": "workspace:*",
     "@moonmarks/shared": "workspace:*",
-    "@moonmarks/tokens": "workspace:*"
+    "@moonmarks/tokens": "workspace:*",
+    "@moonmarks/ui": "workspace:*"
   },
   "devDependencies": {
     "@moonmarks/typescript-config": "workspace:*",
