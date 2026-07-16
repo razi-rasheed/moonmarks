@@ -18,7 +18,7 @@ Stand up a production-grade Turborepo monorepo wiring together the chosen stack 
 | Runtime | Cloudflare Workers |
 | Database | Cloudflare D1 |
 | Auth | Cloudflare Access |
-| Frontend | React (latest) + TypeScript (latest) → Cloudflare Pages |
+| Frontend | React 19+ + TypeScript 7 → Cloudflare Pages |
 | Build tool | Vite + oxlint + oxfmt |
 | Styling | Lightning CSS + CSS Modules + JSON-based design & semantic tokens |
 | Server state | TanStack Query |
@@ -173,6 +173,7 @@ Workspace scope: `@moonmarks/*`.
 ## Risks & notes
 
 - **Base UI:** pinned to **1.6** (stable, post-1.0) — no pre-release API-churn concern.
-- **Latest-version churn:** "React latest / TypeScript latest" may introduce API changes; pin exact versions in the plan and verify at implementation time.
+- **React 19+:** stable; use the React 19 JSX transform and current APIs.
+- **TypeScript 7 (native/Go compiler):** the native `tsc` is new and its ecosystem tooling is still maturing. Verify at plan time that oxlint, Vite, drizzle-kit, and `@cloudflare/vitest-pool-workers` type-check cleanly against TS 7; the plan pins the exact version and flags any tool that lags.
 - **oxfmt maturity:** oxfmt is early; if a blocking gap appears at implementation time, note it and fall back is a plan-time decision (not assumed here).
 - **Access AUD/team domain** are environment-specific; the scaffold reads them from config/secrets and documents where to obtain them — it does not hardcode a real tenant.
