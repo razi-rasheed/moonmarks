@@ -1,0 +1,23 @@
+{
+  "name": "@moonmarks/root",
+  "private": true,
+  "packageManager": "pnpm@11.13.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "fmt": "turbo run fmt",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "turbo": "2.10.5",
+    "typescript": "7.0.2",
+    "@biomejs/biome": "2.5.4",
+    "lefthook": "2.1.10"
+  }
+}

@@ -1,0 +1,74 @@
+import { zValidator } from '@hono/zod-validator';
+import { CreateItemSchema } from '@moonmarks/shared';
+import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/d1';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { accessMiddleware, type Bindings, type Variables } from './access';
+import { items } from './db/schema';
+import { ApiError, onError } from './errors';
+
+const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
+
+app.onError(onError);
+
+// CORS FIRST: web (Pages) and api (Worker) deploy cross-origin and the client
+// sends credentials, so preflight OPTIONS must be answered with the exact web
+// origin BEFORE the Access guard runs. cors() short-circuits OPTIONS with 204,
+// so accessMiddleware never sees a preflight; GET/POST/DELETE still fall through
+// to it unchanged. Specific origin (never "*") is required with credentials.
+app.use(
+  '/api/*',
+  cors({
+    origin: (_origin, c) => c.env.WEB_ORIGIN,
+    credentials: true,
+    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
+  }),
+);
+
+// Verify Access identity on every /api route (dev bypass handled inside).
+app.use('/api/*', accessMiddleware);
+
+// CRITICAL: chain every route in ONE expression so endpoint types accumulate
+// onto `routes`. AppType is inferred from this value, not from `app`.
+const routes = app
+  .get('/api/me', (c) => c.json(c.get('user')))
+  .get('/api/health', async (c) => {
+    try {
+      await c.env.DB.prepare('SELECT 1').first();
+      return c.json({ status: 'ok', db: true } as const);
+    } catch {
+      return c.json({ status: 'ok', db: false } as const);
+    }
+  })
+  .get('/api/items', async (c) => {
+    const db = drizzle(c.env.DB);
+    const rows = await db.select().from(items).all();
+    return c.json(rows);
+  })
+  .post(
+    '/api/items',
+    zValidator('json', CreateItemSchema, (result, _c) => {
+      if (!result.success) {
+        throw new ApiError(400, 'validation_error', 'Invalid request body');
+      }
+    }),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const input = c.req.valid('json');
+      const [created] = await db.insert(items).values(input).returning();
+      return c.json(created, 201);
+    },
+  )
+  .delete('/api/items/:id', async (c) => {
+    const db = drizzle(c.env.DB);
+    const id = c.req.param('id');
+    const [deleted] = await db.delete(items).where(eq(items.id, id)).returning({ id: items.id });
+    if (!deleted) throw new ApiError(404, 'not_found', `Item ${id} not found`);
+    return c.json({ id: deleted.id });
+  });
+
+export type AppType = typeof routes;
+
+export default app;

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.turbo/
+.wrangler/
+.dev.vars
+*.local
+coverage/
+packages/tokens/dist/
+apps/web/src/routeTree.gen.ts
+.DS_Store

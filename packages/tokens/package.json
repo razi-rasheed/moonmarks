@@ -1,0 +1,21 @@
+{
+  "name": "@moonmarks/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/tokens.ts",
+    "./tokens.css": "./dist/theme-light.css",
+    "./dark.css": "./dist/theme-dark.css"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "lint": "biome check .",
+    "fmt": "biome format --write .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "style-dictionary": "5.5.0",
+    "vitest": "catalog:"
+  }
+}
