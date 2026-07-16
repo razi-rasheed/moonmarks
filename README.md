@@ -47,3 +47,21 @@ workspace unit has its own co-located `ARCHITECTURE.md`
 
 ## Scripts (root)
 - `pnpm build` · `pnpm dev` · `pnpm lint` · `pnpm fmt` · `pnpm typecheck` · `pnpm test`
+
+## Git hooks (Lefthook)
+Hooks install automatically on `pnpm install` (root `prepare` runs `lefthook install`):
+- **pre-commit** — Biome auto-fixes staged files, then `turbo typecheck` + `turbo test`.
+  Bypass a work-in-progress commit with `git commit --no-verify`.
+- **post-checkout** — on branch switches (never in CI), syncs Node to `.nvmrc`
+  (`lts/krypton`) via nvm, ensures pnpm via Corepack, and reinstalls only when a
+  manifest changed.
+
+## CI & automated dependency updates
+- `.github/workflows/ci.yml` runs a `verify` job (install → lint → typecheck → test →
+  build) on every PR and on pushes to `main`.
+- Dependency updates come from Renovate (`renovate.json`) via the Mend Renovate
+  GitHub App. **Two one-time setup steps by a maintainer with repo admin:**
+  1. Enable the Mend Renovate app (https://github.com/apps/renovate) on the repo.
+  2. Add a branch-protection rule on `main` requiring the `verify` check.
+     **Required before automerge is safe** — Renovate automerges patch/minor
+     devDependency updates, and without a required check they would merge unverified.
