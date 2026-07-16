@@ -1,0 +1,10 @@
+{
+  "name": "@moonmarks/typescript-config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./base.json": "./base.json",
+    "./workers.json": "./workers.json",
+    "./react.json": "./react.json"
+  }
+}

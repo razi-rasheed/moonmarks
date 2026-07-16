@@ -1,0 +1,33 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Single source of truth for shared dep versions (referenced as "catalog:")
+catalog:
+  hono: 4.12.30
+  "@hono/zod-validator": 0.9.0
+  zod: 4.4.3
+  typescript: 7.0.2
+  react: 19.2.7
+  react-dom: 19.2.7
+  # @types/* version independently of react itself; 19.2.7 was never published.
+  # Pinned to the current latest in the 19.2 line (verified against the registry).
+  "@types/react": 19.2.17
+  "@types/react-dom": 19.2.3
+  vite: 8.1.5
+  "@vitejs/plugin-react": 6.0.3
+  vitest: 4.1.10
+
+# pnpm 11: build-script approval lives HERE (replaced onlyBuiltDependencies).
+# Dependency postinstall scripts are blocked by default; opt these in.
+allowBuilds:
+  esbuild: true
+  workerd: true
+  "@biomejs/biome": true
+  lightningcss: true
+  sharp: true
+  lefthook: false
+
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-types@5.20260716.1'
+  - vite@8.1.5

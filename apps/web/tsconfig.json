@@ -1,0 +1,4 @@
+{
+  "extends": "@moonmarks/typescript-config/react.json",
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
+}

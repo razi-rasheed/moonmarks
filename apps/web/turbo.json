@@ -1,0 +1,12 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "src/routeTree.gen.ts"]
+    },
+    "typecheck": {
+      "dependsOn": ["topo", "^build", "build"]
+    }
+  }
+}

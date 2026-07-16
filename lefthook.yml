@@ -1,0 +1,17 @@
+pre-commit:
+  skip: [merge, rebase]
+  parallel: false
+  commands:
+    biome:
+      glob: "*.{ts,tsx,js,jsx,json,jsonc,css}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    typecheck:
+      run: pnpm turbo run typecheck
+    test:
+      run: pnpm turbo run test
+
+post-checkout:
+  scripts:
+    "sync.sh":
+      runner: sh

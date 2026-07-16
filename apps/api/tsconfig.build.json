@@ -1,0 +1,18 @@
+{
+  // Declaration-only build for the RPC client boundary. Web consumes the emitted
+  // dist/client.d.ts (via the package's "./client" types condition) instead of the
+  // TS source, so it never compiles the server handler bodies — which reference the
+  // ambient D1Database global from @cloudflare/workers-types. Runtime stays JIT
+  // (the "./client" default still resolves to src/client.ts; its AppType import is
+  // type-only and erased, so Vite bundles only hono/client).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["test/**", "**/*.test.ts"]
+}
