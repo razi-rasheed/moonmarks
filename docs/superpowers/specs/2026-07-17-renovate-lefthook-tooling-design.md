@@ -161,15 +161,21 @@ Adaptations vs. the source script:
 
 ## Component 4 — `.nvmrc`
 
-Add repo-root `.nvmrc` containing:
+Add repo-root `.nvmrc` pinning the **Node 24 LTS line** via its LTS codename
+alias:
 
 ```
-24
+lts/krypton
 ```
 
-Matches the bumped `engines.node: ">=24"`; gives the post-checkout nvm step and the CI
-`setup-node` step a single source for the Node version. Renovate's `nvm` manager
-keeps it updated.
+`lts/krypton` is the nvm alias for the Node 24 LTS release line (Krypton),
+resolving to the newest 24.x LTS. It is understood by `nvm use`/`nvm install` and
+by `actions/setup-node`'s `node-version-file`, so hooks and CI share one source.
+Consistent with the bumped `engines.node: ">=24"` (which uses range syntax that
+`.nvmrc` does not support). Renovate's `nvm` manager keeps it updated.
+
+> Implementation note: confirm the Node 24 LTS codename is `krypton` at build
+> time (`nvm ls-remote --lts` / nodejs.org release schedule) before committing.
 
 ## Component 5 — Renovate config (`renovate.json`, Mend hosted app)
 
@@ -259,7 +265,7 @@ jobs:
 | Modify | `README.md` | Update "Prerequisites" Node version to `>= 24` |
 | Create | `lefthook.yml` | `pre-commit` + `post-checkout` hook config |
 | Create | `.lefthook/post-checkout/sync.sh` | Adapted branch-setup script (executable) |
-| Create | `.nvmrc` | Node version (`22`) |
+| Create | `.nvmrc` | Node 24 LTS line (`lts/krypton`) |
 | Create | `renovate.json` | Renovate config (Mend hosted) |
 | Create | `.github/workflows/ci.yml` | PR/main verification pipeline |
 
