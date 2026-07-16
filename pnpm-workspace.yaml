@@ -26,6 +26,7 @@ allowBuilds:
   "@biomejs/biome": true
   lightningcss: true
   sharp: true
+  lefthook: false
 
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20260716.1'
