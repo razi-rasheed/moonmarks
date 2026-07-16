@@ -1,0 +1,47 @@
+{
+  "name": "@moonmarks/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "biome check .",
+    "fmt": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-is": "^19",
+    "@tanstack/react-router": "1.170.18",
+    "@tanstack/react-query": "5.101.2",
+    "@tanstack/react-table": "8.21.3",
+    "zustand": "5.0.14",
+    "recharts": "3.9.2",
+    "@base-ui/react": "1.6.0",
+    "@moonmarks/api": "workspace:*",
+    "@moonmarks/shared": "workspace:*",
+    "@moonmarks/tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@moonmarks/typescript-config": "workspace:*",
+    "@tanstack/router-plugin": "1.168.20",
+    "@tanstack/react-router-devtools": "1.167.0",
+    "@vitejs/plugin-react": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/dom": "10.4.1",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/user-event": "14.6.1",
+    "happy-dom": "20.10.6",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "browserslist": "^4.24.0",
+    "lightningcss": "1.32.0"
+  }
+}

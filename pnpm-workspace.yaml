@@ -10,8 +10,10 @@ catalog:
   typescript: 7.0.2
   react: 19.2.7
   react-dom: 19.2.7
-  "@types/react": 19.2.7
-  "@types/react-dom": 19.2.7
+  # @types/* version independently of react itself; 19.2.7 was never published.
+  # Pinned to the current latest in the 19.2 line (verified against the registry).
+  "@types/react": 19.2.17
+  "@types/react-dom": 19.2.3
   vite: 8.1.5
   "@vitejs/plugin-react": 6.0.3
   vitest: 4.1.10
@@ -27,3 +29,4 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20260716.1'
+  - vite@8.1.5
