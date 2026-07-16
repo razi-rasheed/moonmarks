@@ -24,7 +24,7 @@ export function useItems() {
     queryFn: async () => {
       const res = await client.api.items.$get();
       if (!res.ok) throw new Error('Failed to load items');
-      return (await res.json()) as Item[];
+      return await res.json();
     },
   });
 }
@@ -34,7 +34,7 @@ export function useCreateItem() {
     mutationFn: async (input: CreateItem) => {
       const res = await client.api.items.$post({ json: input });
       if (!res.ok) throw new Error('Failed to create item');
-      return (await res.json()) as Item;
+      return await res.json();
     },
     // v5 (mid-2026): onMutate receives (variables, context) where context.client
     // is the QueryClient; the returned value arrives as `onMutateResult`.
@@ -64,7 +64,7 @@ export function useDeleteItem() {
     mutationFn: async (id: string) => {
       const res = await client.api.items[':id'].$delete({ param: { id } });
       if (!res.ok) throw new Error('Failed to delete item');
-      return (await res.json()) as { id: string };
+      return await res.json();
     },
     onMutate: async (id, context) => {
       await context.client.cancelQueries({ queryKey: itemKeys.all });

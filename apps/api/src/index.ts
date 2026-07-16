@@ -3,6 +3,7 @@ import { CreateItemSchema } from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
@@ -10,6 +11,21 @@ import { ApiError, onError } from './errors';
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
 app.onError(onError);
+
+// CORS FIRST: web (Pages) and api (Worker) deploy cross-origin and the client
+// sends credentials, so preflight OPTIONS must be answered with the exact web
+// origin BEFORE the Access guard runs. cors() short-circuits OPTIONS with 204,
+// so accessMiddleware never sees a preflight; GET/POST/DELETE still fall through
+// to it unchanged. Specific origin (never "*") is required with credentials.
+app.use(
+  '/api/*',
+  cors({
+    origin: (_origin, c) => c.env.WEB_ORIGIN,
+    credentials: true,
+    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type'],
+  }),
+);
 
 // Verify Access identity on every /api route (dev bypass handled inside).
 app.use('/api/*', accessMiddleware);

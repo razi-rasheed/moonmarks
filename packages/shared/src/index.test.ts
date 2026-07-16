@@ -21,6 +21,26 @@ describe('CreateItemSchema', () => {
     const r = CreateItemSchema.safeParse({ title: 'Moon', category: 'space', value: 1.5 });
     expect(r.success).toBe(false);
   });
+
+  it('rejects a title longer than 120 chars', () => {
+    const r = CreateItemSchema.safeParse({ title: 'x'.repeat(121), category: 'space', value: 5 });
+    expect(r.success).toBe(false);
+  });
+
+  it('rejects a category longer than 60 chars', () => {
+    const r = CreateItemSchema.safeParse({ title: 'Moon', category: 'x'.repeat(61), value: 5 });
+    expect(r.success).toBe(false);
+  });
+
+  it('rejects an empty category', () => {
+    const r = CreateItemSchema.safeParse({ title: 'Moon', category: '', value: 5 });
+    expect(r.success).toBe(false);
+  });
+
+  it('accepts a value of 0', () => {
+    const r = CreateItemSchema.safeParse({ title: 'Moon', category: 'space', value: 0 });
+    expect(r.success).toBe(true);
+  });
 });
 
 describe('ItemSchema', () => {

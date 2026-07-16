@@ -8,6 +8,7 @@ export interface Bindings {
   ACCESS_AUD: string; // Application Audience (AUD) tag
   ACCESS_DEV_BYPASS?: string; // "true" only in local .dev.vars
   DEV_USER_EMAIL?: string;
+  WEB_ORIGIN: string; // exact web origin allowed by CORS (never "*" with credentials)
 }
 
 export interface AccessIdentity {

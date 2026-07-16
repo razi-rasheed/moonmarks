@@ -11,7 +11,11 @@
     "ACCESS_AUD": "REPLACE_WITH_AUD_TAG",
     // MUST be "false" in production; overridden to "true" only in local .dev.vars.
     "ACCESS_DEV_BYPASS": "false",
-    "DEV_USER_EMAIL": "dev@example.com"
+    "DEV_USER_EMAIL": "dev@example.com",
+    // Exact web origin allowed by CORS (non-secret). Dev default is the Vite dev
+    // server; set to the deployed Pages origin in production. Never "*" — the
+    // client sends credentials, which forbids the wildcard.
+    "WEB_ORIGIN": "http://localhost:5173"
   },
   "d1_databases": [
     {

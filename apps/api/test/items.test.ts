@@ -73,5 +73,10 @@ describe('items API', () => {
 
     const missing = await api('/api/items/does-not-exist', { method: 'DELETE' });
     expect(missing.status).toBe(404);
+    const body = (await missing.json()) as { error: { code: string; message: string } };
+    expect(typeof body.error.code).toBe('string');
+    expect(body.error.code.length).toBeGreaterThan(0);
+    expect(typeof body.error.message).toBe('string');
+    expect(body.error.message.length).toBeGreaterThan(0);
   });
 });

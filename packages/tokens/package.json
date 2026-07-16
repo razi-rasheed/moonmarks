@@ -12,7 +12,6 @@
     "build": "node build.js",
     "lint": "biome check .",
     "fmt": "biome format --write .",
-    "typecheck": "tsc --noEmit || true",
     "test": "vitest run"
   },
   "devDependencies": {
