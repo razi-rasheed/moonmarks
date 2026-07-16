@@ -1,9 +1,4 @@
 {
   "extends": "@moonmarks/typescript-config/react.json",
-  "compilerOptions": {
-    // Extends react.json's "types" (vite/client) with workers-types: the hc<AppType>
-    // client type (Task 6) pulls in apps/api's Bindings, which references D1Database.
-    "types": ["vite/client", "@cloudflare/workers-types/experimental"]
-  },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

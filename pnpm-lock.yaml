@@ -136,9 +136,6 @@ importers:
         specifier: 5.0.14
         version: 5.0.14(@types/react@19.2.17)(immer@11.1.11)(react@19.2.7)(use-sync-external-store@1.6.0(react@19.2.7))
     devDependencies:
-      '@cloudflare/workers-types':
-        specifier: 5.20260716.1
-        version: 5.20260716.1
       '@moonmarks/typescript-config':
         specifier: workspace:*
         version: link:../../packages/config
