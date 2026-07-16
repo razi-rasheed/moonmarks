@@ -23,3 +23,7 @@ allowBuilds:
   workerd: true
   "@biomejs/biome": true
   lightningcss: true
+  sharp: true
+
+minimumReleaseAgeExclude:
+  - '@cloudflare/workers-types@5.20260716.1'

@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "moonmarks-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    // Team domain WITH scheme, NO trailing slash — this is also the exact `iss`.
+    "ACCESS_TEAM_DOMAIN": "https://your-team.cloudflareaccess.com",
+    // Application Audience (AUD) tag from the Zero Trust dashboard.
+    "ACCESS_AUD": "REPLACE_WITH_AUD_TAG",
+    // MUST be "false" in production; overridden to "true" only in local .dev.vars.
+    "ACCESS_DEV_BYPASS": "false",
+    "DEV_USER_EMAIL": "dev@example.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "moonmarks",
+      "database_id": "REPLACE_AFTER_wrangler_d1_create",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

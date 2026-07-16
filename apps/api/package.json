@@ -1,0 +1,40 @@
+{
+  "name": "@moonmarks/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply moonmarks --local",
+    "db:migrate:remote": "wrangler d1 migrations apply moonmarks --remote",
+    "db:seed:local": "wrangler d1 execute moonmarks --local --file=./scripts/seed.sql",
+    "lint": "biome check .",
+    "fmt": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "hono": "catalog:",
+    "@hono/zod-validator": "catalog:",
+    "zod": "catalog:",
+    "drizzle-orm": "0.45.2",
+    "jose": "6.2.3",
+    "@moonmarks/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@moonmarks/typescript-config": "workspace:*",
+    "@cloudflare/workers-types": "5.20260716.1",
+    "@cloudflare/vitest-pool-workers": "0.18.5",
+    "drizzle-kit": "0.31.10",
+    "wrangler": "4.111.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
