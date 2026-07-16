@@ -38,6 +38,7 @@
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/user-event": "14.6.1",
     "happy-dom": "20.10.6",
+    "@cloudflare/workers-types": "5.20260716.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "typescript": "catalog:",
