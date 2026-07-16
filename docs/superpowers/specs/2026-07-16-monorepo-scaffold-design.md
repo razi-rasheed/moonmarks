@@ -24,7 +24,7 @@ Stand up a production-grade Turborepo monorepo wiring together the chosen stack 
 | Server state | TanStack Query |
 | Client state | Zustand |
 | Routing | TanStack Router |
-| UI components | Base UI |
+| UI components | Base UI (1.6) |
 | Tables | TanStack Table |
 | Charts | Recharts |
 | Monorepo | Turborepo |
@@ -172,6 +172,7 @@ Workspace scope: `@moonmarks/*`.
 
 ## Risks & notes
 
-- **Latest-version churn:** "React latest / TypeScript latest" and Base UI (pre-1.0) may introduce API changes; pin exact versions in the plan and verify at implementation time.
+- **Base UI:** pinned to **1.6** (stable, post-1.0) — no pre-release API-churn concern.
+- **Latest-version churn:** "React latest / TypeScript latest" may introduce API changes; pin exact versions in the plan and verify at implementation time.
 - **oxfmt maturity:** oxfmt is early; if a blocking gap appears at implementation time, note it and fall back is a plan-time decision (not assumed here).
 - **Access AUD/team domain** are environment-specific; the scaffold reads them from config/secrets and documents where to obtain them — it does not hardcode a real tenant.
