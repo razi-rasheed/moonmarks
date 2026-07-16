@@ -13,7 +13,7 @@ workspace unit has its own co-located `ARCHITECTURE.md`
 [ui](packages/ui/ARCHITECTURE.md) · [config](packages/config/ARCHITECTURE.md)).
 
 ## Prerequisites
-- Node >= 22, pnpm 11 (`corepack enable`)
+- Node >= 24, pnpm 11 (`corepack enable`)
 - A Cloudflare account + `wrangler login`
 
 ## Install
