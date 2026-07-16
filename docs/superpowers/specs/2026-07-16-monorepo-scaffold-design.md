@@ -19,7 +19,7 @@ Stand up a production-grade Turborepo monorepo wiring together the chosen stack 
 | Database | Cloudflare D1 |
 | Auth | Cloudflare Access |
 | Frontend | React 19+ + TypeScript 7 → Cloudflare Pages |
-| Build tool | Vite + oxlint + oxfmt |
+| Build tool | Vite + Biome (lint + format) |
 | Styling | Lightning CSS + CSS Modules + JSON-based design & semantic tokens |
 | Server state | TanStack Query |
 | Client state | Zustand |
@@ -53,7 +53,7 @@ moonmarks/
 │  ├─ api/          Hono Worker · Drizzle · D1 · CF Access · exports AppType
 │  └─ web/          React + TS · Vite · Router/Query/Zustand · → CF Pages
 ├─ packages/
-│  ├─ config/       shared tsconfig, oxlint, oxfmt, base vite config
+│  ├─ config/       shared tsconfig, biome config, base vite config
 │  ├─ tokens/       Style Dictionary: JSON tokens → tokens.css + tokens.ts
 │  ├─ ui/           Base UI components, styled with CSS Modules + tokens
 │  └─ shared/       Zod schemas + inferred domain types (Item, CreateItem, …)
@@ -136,12 +136,12 @@ Workspace scope: `@moonmarks/*`.
 ## Component: `packages/config` (shared tooling)
 
 - `tsconfig.base.json` extended by every package/app.
-- Shared **oxlint** config and **oxfmt** config.
+- Shared **Biome** config (lint + format in one config).
 - Base Vite config helper reused by `web` (and tests where relevant).
 
 ## Tooling & Turborepo pipelines
 
-- **Lint:** oxlint. **Format:** oxfmt. Root scripts + Turbo tasks; configs live in `packages/config`.
+- **Lint + format:** Biome (single tool for both). Root scripts + Turbo tasks; config lives in `packages/config`. Tasks: `lint` (`biome lint`) and `fmt` (`biome format`).
 - **`turbo.json` tasks:**
   - `build` — dependency-ordered: `tokens` → `shared` → `ui` → apps.
   - `lint`, `fmt`, `typecheck`, `test`, `dev`.
@@ -174,6 +174,5 @@ Workspace scope: `@moonmarks/*`.
 
 - **Base UI:** pinned to **1.6** (stable, post-1.0) — no pre-release API-churn concern.
 - **React 19+:** stable; use the React 19 JSX transform and current APIs.
-- **TypeScript 7 (native/Go compiler):** the native `tsc` is new and its ecosystem tooling is still maturing. Verify at plan time that oxlint, Vite, drizzle-kit, and `@cloudflare/vitest-pool-workers` type-check cleanly against TS 7; the plan pins the exact version and flags any tool that lags.
-- **oxfmt maturity:** oxfmt is early; if a blocking gap appears at implementation time, note it and fall back is a plan-time decision (not assumed here).
+- **TypeScript 7 (native/Go compiler):** the native `tsc` is new and its ecosystem tooling is still maturing. Verify at plan time that Biome, Vite, drizzle-kit, and `@cloudflare/vitest-pool-workers` type-check cleanly against TS 7; the plan pins the exact version and flags any tool that lags.
 - **Access AUD/team domain** are environment-specific; the scaffold reads them from config/secrets and documents where to obtain them — it does not hardcode a real tenant.
