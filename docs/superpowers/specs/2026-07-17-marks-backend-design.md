@@ -181,6 +181,8 @@ create/PATCH payload** (replace-on-write), keeping the surface small.
 - **Search:** `q` — substring match over `title` and `description`.
 - **Sort:** `sort` ∈ `createdAt` | `periodStart` | a dimension; `order` ∈
   `asc` | `desc` (default `createdAt` desc).
+- **No pagination** this cycle: the route returns all visible marks matching
+  the filters. Pagination can be added later if list sizes warrant it.
 
 List rows are mark summaries that **include `tags` and `peers`** (the fields a
 list UI needs for chips and peer avatars), fetched by batch-loading those two
