@@ -8,6 +8,13 @@
       "when": 1784221602239,
       "tag": "0000_groovy_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1784250803225,
+      "tag": "0001_high_namora",
+      "breakpoints": true
     }
   ]
 }
