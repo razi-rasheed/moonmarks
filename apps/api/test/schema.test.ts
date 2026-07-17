@@ -19,8 +19,9 @@ describe('schema', () => {
       .insert(profiles)
       .values({ email: 'a@example.com', sub: 's1', displayName: 'A', cadenceAnchor: 0 })
       .returning();
-    expect(p!.cadenceIntervalDays).toBe(14);
-    expect(typeof p!.id).toBe('string');
+    if (!p) throw new Error('profile insert failed');
+    expect(p.cadenceIntervalDays).toBe(14);
+    expect(typeof p.id).toBe('string');
   });
 
   it('inserts a mark and a child tag carrying ownerEmail', async () => {
@@ -37,13 +38,12 @@ describe('schema', () => {
         periodStart: 0,
       })
       .returning();
-    await db()
-      .insert(markTags)
-      .values({ markId: m!.id, ownerEmail: 'a@example.com', tag: 'infra' });
-    const tags = await db().select().from(markTags).where(eq(markTags.markId, m!.id)).all();
+    if (!m) throw new Error('mark insert failed');
+    await db().insert(markTags).values({ markId: m.id, ownerEmail: 'a@example.com', tag: 'infra' });
+    const tags = await db().select().from(markTags).where(eq(markTags.markId, m.id)).all();
     expect(tags).toHaveLength(1);
     expect(tags[0]?.ownerEmail).toBe('a@example.com');
-    expect(m!.status).toBe('draft');
+    expect(m.status).toBe('draft');
   });
 
   it('enforces one review per (markId, reviewerEmail)', async () => {
@@ -60,8 +60,9 @@ describe('schema', () => {
         periodStart: 0,
       })
       .returning();
+    if (!m) throw new Error('mark insert failed');
     const row = {
-      markId: m!.id,
+      markId: m.id,
       ownerEmail: 'a@example.com',
       reviewerEmail: 'r@example.com',
       role: 'peer' as const,
