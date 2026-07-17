@@ -1,6 +1,7 @@
-import type { CreateMark, Mark, Review, UpdateMark } from '@moonmarks/shared';
-import { eq } from 'drizzle-orm';
+import type { CreateMark, Mark, MarkSummary, Review, UpdateMark } from '@moonmarks/shared';
+import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
+import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
   type MarkRow,
   markEvidence,
@@ -10,10 +11,15 @@ import {
   markTags,
   reviews,
 } from '../db/schema';
+import { visibleMarksWhere } from './authz';
 import { derivePeriodStart } from './period';
 import { getProfileByEmail } from './profile';
 
 type DB = DrizzleD1Database;
+
+// SQLite LIKE is case-insensitive for ASCII by default, but lowering both
+// sides is explicit and safe.
+const sqlLower = (col: AnySQLiteColumn) => sql`lower(${col})`;
 
 function toReview(r: typeof reviews.$inferSelect): Review {
   return {
@@ -214,4 +220,103 @@ export async function deleteMark(db: DB, id: string): Promise<void> {
     db.delete(markRoadblocks).where(eq(markRoadblocks.markId, id)),
     db.delete(marks).where(eq(marks.id, id)),
   ]);
+}
+
+export interface ListOpts {
+  status?: string;
+  tag?: string;
+  period?: number;
+  owner?: string;
+  q?: string;
+  sort?: string;
+  order?: 'asc' | 'desc';
+}
+
+const SORTABLE: Record<string, SQL | AnySQLiteColumn> = {
+  createdAt: marks.createdAt,
+  periodStart: marks.periodStart,
+  impact: marks.impact,
+  complexity: marks.complexity,
+  timeliness: marks.timeliness,
+};
+
+// Visible marks for the requester, narrowed by filters/search, sorted, with
+// tags + peers batch-loaded (not per-row) onto each summary row. No pagination.
+export async function listMarks(
+  db: DB,
+  requesterEmail: string,
+  opts: ListOpts,
+): Promise<MarkSummary[]> {
+  const conditions: SQL[] = [visibleMarksWhere(db, requesterEmail)];
+  if (opts.status) conditions.push(eq(marks.status, opts.status));
+  if (opts.owner) conditions.push(eq(marks.ownerEmail, opts.owner));
+  if (opts.period !== undefined) conditions.push(eq(marks.periodStart, opts.period));
+  if (opts.q) {
+    const term = `%${opts.q.toLowerCase()}%`;
+    conditions.push(
+      or(like(sqlLower(marks.title), term), like(sqlLower(marks.description), term)) as SQL,
+    );
+  }
+  if (opts.tag) {
+    const tagged = db
+      .select({ id: markTags.markId })
+      .from(markTags)
+      .where(eq(markTags.tag, opts.tag));
+    conditions.push(inArray(marks.id, tagged));
+  }
+
+  const sortCol = (opts.sort && SORTABLE[opts.sort]) || marks.createdAt;
+  const dir = opts.order === 'asc' ? asc : desc;
+  const rows = await db
+    .select()
+    .from(marks)
+    .where(and(...conditions))
+    .orderBy(dir(sortCol))
+    .all();
+
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const [tagRows, peerRows] = await Promise.all([
+    db.select().from(markTags).where(inArray(markTags.markId, ids)).all(),
+    db.select().from(markPeers).where(inArray(markPeers.markId, ids)).all(),
+  ]);
+  const tagsByMark = groupBy(
+    tagRows,
+    (t) => t.markId,
+    (t) => t.tag,
+  );
+  const peersByMark = groupBy(
+    peerRows,
+    (p) => p.markId,
+    (p) => p.peerEmail,
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    ownerEmail: row.ownerEmail,
+    title: row.title,
+    description: row.description,
+    impact: row.impact,
+    complexity: row.complexity,
+    ownership: row.ownership as MarkSummary['ownership'],
+    timeliness: row.timeliness,
+    managerEmail: row.managerEmail,
+    periodStart: row.periodStart,
+    status: row.status as MarkSummary['status'],
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    tags: tagsByMark.get(row.id) ?? [],
+    peers: peersByMark.get(row.id) ?? [],
+  }));
+}
+
+function groupBy<T, V>(rows: T[], key: (r: T) => string, val: (r: T) => V): Map<string, V[]> {
+  const m = new Map<string, V[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const bucket = m.get(k);
+    if (bucket) bucket.push(val(r));
+    else m.set(k, [val(r)]);
+  }
+  return m;
 }

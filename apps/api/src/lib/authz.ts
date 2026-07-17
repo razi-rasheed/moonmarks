@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray, or, type SQL } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
-import { type MarkRow, markPeers, profiles } from '../db/schema';
+import { type MarkRow, markPeers, marks, profiles } from '../db/schema';
 
 type DB = DrizzleD1Database;
 
@@ -42,4 +42,22 @@ export async function resolveReviewerRole(
   if (requesterEmail === (await ownersManagerEmail(db, mark.ownerEmail))) return 'manager';
   if (await isPeer(db, mark.id, requesterEmail)) return 'peer';
   return null;
+}
+
+// SQL predicate: marks the requester may read.
+export function visibleMarksWhere(db: DB, requesterEmail: string): SQL {
+  const peerMarkIds = db
+    .select({ id: markPeers.markId })
+    .from(markPeers)
+    .where(eq(markPeers.peerEmail, requesterEmail));
+  const managedOwners = db
+    .select({ email: profiles.email })
+    .from(profiles)
+    .where(eq(profiles.managerEmail, requesterEmail));
+  return or(
+    eq(marks.ownerEmail, requesterEmail),
+    eq(marks.managerEmail, requesterEmail),
+    inArray(marks.ownerEmail, managedOwners),
+    inArray(marks.id, peerMarkIds),
+  ) as SQL;
 }

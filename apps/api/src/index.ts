@@ -13,7 +13,14 @@ import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
 import { canReadMark } from './lib/authz';
-import { createMark, deleteMark, getMarkDetail, getMarkRow, updateMark } from './lib/marks';
+import {
+  createMark,
+  deleteMark,
+  getMarkDetail,
+  getMarkRow,
+  listMarks,
+  updateMark,
+} from './lib/marks';
 import { ensureProfile, getProfileByEmail, updateProfileByEmail } from './lib/profile';
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
@@ -109,8 +116,24 @@ const routes = app
       return c.json(mark, 201);
     },
   )
-  // NOTE: a later task's static GET /api/marks (list) must be registered
-  // BEFORE this param route — Hono matches in registration order.
+  .get('/api/marks', async (c) => {
+    const db = drizzle(c.env.DB);
+    const q = c.req.query();
+    const periodRaw = q.period;
+    const period = periodRaw !== undefined ? Number(periodRaw) : undefined;
+    const marksList = await listMarks(db, c.get('user').email, {
+      status: q.status,
+      tag: q.tag,
+      period: period !== undefined && Number.isFinite(period) ? period : undefined,
+      owner: q.owner,
+      q: q.q,
+      sort: q.sort,
+      order: q.order === 'asc' ? 'asc' : q.order === 'desc' ? 'desc' : undefined,
+    });
+    return c.json(marksList);
+  })
+  // Static path registered above must precede this param route — Hono
+  // matches in registration order.
   .get('/api/marks/:id', async (c) => {
     const db = drizzle(c.env.DB);
     const row = await getMarkRow(db, c.req.param('id'));
