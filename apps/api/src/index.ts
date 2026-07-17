@@ -4,6 +4,7 @@ import {
   CreateMarkSchema,
   UpdateMarkSchema,
   UpdateProfileSchema,
+  UpsertReviewSchema,
 } from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
@@ -12,7 +13,7 @@ import { cors } from 'hono/cors';
 import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
-import { canReadMark } from './lib/authz';
+import { canReadMark, resolveReviewerRole } from './lib/authz';
 import {
   createMark,
   deleteMark,
@@ -22,6 +23,7 @@ import {
   updateMark,
 } from './lib/marks';
 import { ensureProfile, getProfileByEmail, updateProfileByEmail } from './lib/profile';
+import { upsertReview } from './lib/reviews';
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -161,6 +163,28 @@ const routes = app
       if (!row || row.ownerEmail !== c.get('user').email)
         throw new ApiError(404, 'not_found', 'Mark not found');
       return c.json(await updateMark(db, row, c.req.valid('json')));
+    },
+  )
+  .put(
+    '/api/marks/:id/review',
+    zValidator('json', UpsertReviewSchema, (result) => {
+      if (!result.success) throw new ApiError(400, 'validation_error', 'Invalid request body');
+    }),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const row = await getMarkRow(db, c.req.param('id'));
+      if (!row) throw new ApiError(404, 'not_found', 'Mark not found');
+      const role = await resolveReviewerRole(db, row, c.get('user').email);
+      if (!role) throw new ApiError(403, 'forbidden', 'Not allowed to review this mark');
+      const saved = await upsertReview(
+        db,
+        row,
+        c.get('user').email,
+        role,
+        c.req.valid('json'),
+        Date.now(),
+      );
+      return c.json(saved);
     },
   );
 

@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 // Uniform error envelope: { error: { code, message } }
 export class ApiError extends HTTPException {
   code: string;
-  constructor(status: 400 | 401 | 404 | 500, code: string, message: string) {
+  constructor(status: 400 | 401 | 403 | 404 | 500, code: string, message: string) {
     super(status, { message });
     this.code = code;
   }
