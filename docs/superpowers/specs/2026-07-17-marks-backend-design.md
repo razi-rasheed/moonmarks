@@ -162,7 +162,7 @@ which is valid. The derivation is a pure, unit-tested helper.
 | `GET /api/me` | Upsert the caller's profile from Access identity; return it |
 | `GET /api/profile` | Return the caller's profile |
 | `PATCH /api/profile` | Update `displayName`, `managerEmail`, `cadenceAnchor`, `cadenceIntervalDays` |
-| `GET /api/marks` | List **visible** marks with **sort / filter / search** (below) |
+| `GET /api/marks` | List **visible** marks with **sort / filter / search** (below); each row includes its `tags` and `peers` |
 | `POST /api/marks` | Create a mark with nested `peers` / `tags` / `evidence` / `roadblocks` arrays |
 | `GET /api/marks/:id` | Return one mark with nested children **and** its reviews (authz-gated) |
 | `PATCH /api/marks/:id` | Owner update: content, self-ratings, `managerEmail`, `periodStart`, `status`, and replace the nested arrays |
@@ -182,8 +182,10 @@ create/PATCH payload** (replace-on-write), keeping the surface small.
 - **Sort:** `sort` ∈ `createdAt` | `periodStart` | a dimension; `order` ∈
   `asc` | `desc` (default `createdAt` desc).
 
-List responses are mark summaries (no nested children); nested children +
-reviews are returned by the `GET /api/marks/:id` detail route.
+List rows are mark summaries that **include `tags` and `peers`** (the fields a
+list UI needs for chips and peer avatars), fetched by batch-loading those two
+child tables for the returned mark ids. `evidence`, `roadblocks`, and `reviews`
+remain **detail-only**, returned by the `GET /api/marks/:id` route.
 
 ## Shared Zod schemas (`@moonmarks/shared`)
 
@@ -196,7 +198,9 @@ Reusable primitives and per-entity schemas with inferred types exported:
 - `ProfileSchema`, `UpdateProfileSchema`
 - `EvidenceSchema` (`url`, `label?`), `RoadblockSchema` (`description`, `url?`),
   `PeerSchema` (`peerEmail`), tags as `z.string()[]`
-- `CreateMarkSchema`, `MarkSchema` (with nested arrays), `UpdateMarkSchema`
+- `CreateMarkSchema`, `MarkSchema` (full, with all nested arrays),
+  `MarkSummarySchema` (mark fields + `tags` + `peers`, for the list route),
+  `UpdateMarkSchema`
 - `ReviewSchema`, `UpsertReviewSchema`
   (`impact`, `complexity`, `ownership`, `timeliness`, `comment?`)
 
