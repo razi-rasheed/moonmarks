@@ -1,5 +1,10 @@
 import { zValidator } from '@hono/zod-validator';
-import { CreateItemSchema, CreateMarkSchema, UpdateProfileSchema } from '@moonmarks/shared';
+import {
+  CreateItemSchema,
+  CreateMarkSchema,
+  UpdateMarkSchema,
+  UpdateProfileSchema,
+} from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
@@ -8,7 +13,7 @@ import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
 import { canReadMark } from './lib/authz';
-import { createMark, deleteMark, getMarkDetail, getMarkRow } from './lib/marks';
+import { createMark, deleteMark, getMarkDetail, getMarkRow, updateMark } from './lib/marks';
 import { ensureProfile, getProfileByEmail, updateProfileByEmail } from './lib/profile';
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
@@ -121,7 +126,20 @@ const routes = app
       throw new ApiError(404, 'not_found', 'Mark not found');
     await deleteMark(db, row.id);
     return c.json({ id: row.id });
-  });
+  })
+  .patch(
+    '/api/marks/:id',
+    zValidator('json', UpdateMarkSchema, (result) => {
+      if (!result.success) throw new ApiError(400, 'validation_error', 'Invalid request body');
+    }),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const row = await getMarkRow(db, c.req.param('id'));
+      if (!row || row.ownerEmail !== c.get('user').email)
+        throw new ApiError(404, 'not_found', 'Mark not found');
+      return c.json(await updateMark(db, row, c.req.valid('json')));
+    },
+  );
 
 export type AppType = typeof routes;
 

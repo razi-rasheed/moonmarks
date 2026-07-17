@@ -1,4 +1,4 @@
-import type { CreateMark, Mark, Review } from '@moonmarks/shared';
+import type { CreateMark, Mark, Review, UpdateMark } from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import {
@@ -136,6 +136,72 @@ export async function getMarkRow(db: DB, id: string): Promise<MarkRow | undefine
 
 export async function getMarkDetail(db: DB, row: MarkRow): Promise<Mark & { reviews: Review[] }> {
   return assembleDetail(db, row);
+}
+
+// Owner update. Scalar fields are patched when present; any child array that is
+// present in the patch replaces that child table wholesale (delete-then-insert),
+// re-denormalizing ownerEmail. Absent arrays are left untouched.
+export async function updateMark(
+  db: DB,
+  row: MarkRow,
+  patch: UpdateMark,
+): Promise<Mark & { reviews: Review[] }> {
+  const scalars: Partial<typeof marks.$inferInsert> = { updatedAt: Date.now() };
+  if (patch.title !== undefined) scalars.title = patch.title;
+  if (patch.description !== undefined) scalars.description = patch.description;
+  if (patch.impact !== undefined) scalars.impact = patch.impact;
+  if (patch.complexity !== undefined) scalars.complexity = patch.complexity;
+  if (patch.ownership !== undefined) scalars.ownership = patch.ownership;
+  if (patch.timeliness !== undefined) scalars.timeliness = patch.timeliness;
+  if (patch.managerEmail !== undefined) scalars.managerEmail = patch.managerEmail;
+  if (patch.periodStart !== undefined) scalars.periodStart = patch.periodStart;
+  if (patch.status !== undefined) scalars.status = patch.status;
+  await db.update(marks).set(scalars).where(eq(marks.id, row.id));
+
+  const owner = row.ownerEmail;
+  if (patch.tags !== undefined) {
+    await db.delete(markTags).where(eq(markTags.markId, row.id));
+    if (patch.tags.length)
+      await db
+        .insert(markTags)
+        .values(patch.tags.map((tag) => ({ markId: row.id, ownerEmail: owner, tag })));
+  }
+  if (patch.peers !== undefined) {
+    await db.delete(markPeers).where(eq(markPeers.markId, row.id));
+    if (patch.peers.length)
+      await db
+        .insert(markPeers)
+        .values(
+          patch.peers.map((p) => ({ markId: row.id, ownerEmail: owner, peerEmail: p.peerEmail })),
+        );
+  }
+  if (patch.evidence !== undefined) {
+    await db.delete(markEvidence).where(eq(markEvidence.markId, row.id));
+    if (patch.evidence.length)
+      await db.insert(markEvidence).values(
+        patch.evidence.map((e) => ({
+          markId: row.id,
+          ownerEmail: owner,
+          url: e.url,
+          label: e.label ?? null,
+        })),
+      );
+  }
+  if (patch.roadblocks !== undefined) {
+    await db.delete(markRoadblocks).where(eq(markRoadblocks.markId, row.id));
+    if (patch.roadblocks.length)
+      await db.insert(markRoadblocks).values(
+        patch.roadblocks.map((r) => ({
+          markId: row.id,
+          ownerEmail: owner,
+          description: r.description,
+          url: r.url ?? null,
+        })),
+      );
+  }
+
+  const fresh = await getMarkRow(db, row.id);
+  return assembleDetail(db, fresh ?? row);
 }
 
 // App-level cascade: delete children first, then the mark, in one D1 batch.

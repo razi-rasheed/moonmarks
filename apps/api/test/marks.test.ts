@@ -112,3 +112,50 @@ describe('marks create / detail / delete', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('marks update', () => {
+  it('owner patches scalars and replaces tags; non-owner cannot patch', async () => {
+    await createOwnerWithManager();
+    const created = await api('/api/marks', OWNER, { method: 'POST', body: JSON.stringify(body) });
+    const { id } = (await created.json()) as { id: string };
+
+    // Manager may read but not patch.
+    expect(
+      (
+        await api(`/api/marks/${id}`, MANAGER, {
+          method: 'PATCH',
+          body: JSON.stringify({ impact: 1 }),
+        })
+      ).status,
+    ).toBe(404);
+
+    const res = await api(`/api/marks/${id}`, OWNER, {
+      method: 'PATCH',
+      body: JSON.stringify({ title: 'Renamed', impact: 2, tags: ['infra', 'security'] }),
+    });
+    expect(res.status).toBe(200);
+    const mark = (await res.json()) as { title: string; impact: number; tags: string[] };
+    expect(mark.title).toBe('Renamed');
+    expect(mark.impact).toBe(2);
+    expect(mark.tags.sort()).toEqual(['infra', 'security']);
+  });
+
+  it('replacing peers re-denormalizes ownerEmail and clears old rows', async () => {
+    await createOwnerWithManager();
+    const created = await api('/api/marks', OWNER, { method: 'POST', body: JSON.stringify(body) });
+    const { id } = (await created.json()) as { id: string };
+
+    const res = await api(`/api/marks/${id}`, OWNER, {
+      method: 'PATCH',
+      body: JSON.stringify({ peers: [{ peerEmail: 'newpeer@example.com' }] }),
+    });
+    const mark = (await res.json()) as { peers: string[] };
+    expect(mark.peers).toEqual(['newpeer@example.com']);
+
+    const { results } = await env.DB.prepare('SELECT owner_email FROM mark_peers WHERE mark_id = ?')
+      .bind(id)
+      .all();
+    expect(results).toHaveLength(1);
+    expect((results[0] as { owner_email: string }).owner_email).toBe(OWNER);
+  });
+});
