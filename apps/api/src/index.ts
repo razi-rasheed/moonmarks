@@ -39,8 +39,8 @@ app.use(
   cors({
     origin: (_origin, c) => c.env.WEB_ORIGIN,
     credentials: true,
-    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-    allowHeaders: ['Content-Type'],
+    allowMethods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: ['Content-Type', 'X-Dev-User-Email'],
   }),
 );
 

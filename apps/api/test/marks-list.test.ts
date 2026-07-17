@@ -102,4 +102,13 @@ describe('GET /api/marks', () => {
     }[];
     expect(rows[0]?.title).toBe('Beta docs'); // impact 1 first
   });
+
+  it('falls back to createdAt-desc when ?sort names a prototype-chain member', async () => {
+    await seed();
+    const fallback = (await (await api('/api/marks', OWNER)).json()) as { title: string }[];
+    const res = await api('/api/marks?sort=constructor', OWNER);
+    expect(res.status).toBe(200);
+    const rows = (await res.json()) as { title: string }[];
+    expect(rows.map((r) => r.title)).toEqual(fallback.map((r) => r.title));
+  });
 });

@@ -111,6 +111,22 @@ describe('marks create / detail / delete', () => {
     });
     expect(res.status).toBe(400);
   });
+
+  it('dedupes duplicate tags and peers on create instead of hitting the unique index', async () => {
+    await createOwnerWithManager();
+    const res = await api('/api/marks', OWNER, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...body,
+        tags: ['infra', 'infra'],
+        peers: [{ peerEmail: PEER }, { peerEmail: PEER }],
+      }),
+    });
+    expect(res.status).toBe(201);
+    const mark = (await res.json()) as { tags: string[]; peers: string[] };
+    expect(mark.tags).toEqual(['infra']);
+    expect(mark.peers).toEqual([PEER]);
+  });
 });
 
 describe('marks update', () => {

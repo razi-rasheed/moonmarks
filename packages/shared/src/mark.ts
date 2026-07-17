@@ -27,8 +27,21 @@ export const CreateMarkSchema = z.object({
   managerEmail: z.email().nullable().optional(),
   periodStart: z.number().int().optional(),
   status: StatusSchema.default('draft'),
-  tags: z.array(z.string().min(1).max(60)).default([]),
-  peers: z.array(PeerSchema).default([]),
+  tags: z
+    .array(z.string().min(1).max(60))
+    .default([])
+    .transform((t) => [...new Set(t)]),
+  peers: z
+    .array(PeerSchema)
+    .default([])
+    .transform((p) => {
+      const seen = new Set<string>();
+      return p.filter((peer) => {
+        if (seen.has(peer.peerEmail)) return false;
+        seen.add(peer.peerEmail);
+        return true;
+      });
+    }),
   evidence: z.array(EvidenceSchema).default([]),
   roadblocks: z.array(RoadblockSchema).default([]),
 });

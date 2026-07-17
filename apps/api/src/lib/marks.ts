@@ -1,5 +1,6 @@
 import type { CreateMark, Mark, MarkSummary, Review, UpdateMark } from '@moonmarks/shared';
 import { and, asc, desc, eq, inArray, like, or, type SQL, sql } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
 import type { DrizzleD1Database } from 'drizzle-orm/d1';
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 import {
@@ -69,36 +70,12 @@ async function assembleDetail(db: DB, row: MarkRow): Promise<Mark & { reviews: R
   };
 }
 
-// Insert children for a mark, denormalizing ownerEmail onto each child row.
-// D1 batch typing is strict (non-empty tuple), so child inserts are awaited
-// sequentially rather than batched — see the implementer note in the brief.
-async function insertChildren(
-  db: DB,
-  markId: string,
-  ownerEmail: string,
-  input: CreateMark,
-): Promise<void> {
-  if (input.tags.length)
-    await db.insert(markTags).values(input.tags.map((tag) => ({ markId, ownerEmail, tag })));
-  if (input.peers.length)
-    await db
-      .insert(markPeers)
-      .values(input.peers.map((p) => ({ markId, ownerEmail, peerEmail: p.peerEmail })));
-  if (input.evidence.length)
-    await db
-      .insert(markEvidence)
-      .values(
-        input.evidence.map((e) => ({ markId, ownerEmail, url: e.url, label: e.label ?? null })),
-      );
-  if (input.roadblocks.length)
-    await db.insert(markRoadblocks).values(
-      input.roadblocks.map((r) => ({
-        markId,
-        ownerEmail,
-        description: r.description,
-        url: r.url ?? null,
-      })),
-    );
+// Cast justified: `stmts` is always built with at least one element (the
+// parent/scalar statement) before this call, so the non-empty-tuple shape
+// D1's batch() requires at compile time is always satisfied at runtime.
+function asBatch(stmts: BatchItem<'sqlite'>[]): [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] {
+  if (stmts.length === 0) throw new Error('batch() requires at least one statement');
+  return stmts as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]];
 }
 
 export async function createMark(
@@ -113,9 +90,10 @@ export async function createMark(
     derivePeriodStart(profile?.cadenceAnchor ?? now, profile?.cadenceIntervalDays ?? 14, now);
   const managerEmail = input.managerEmail ?? profile?.managerEmail ?? null;
 
-  const [row] = await db
-    .insert(marks)
-    .values({
+  const id = crypto.randomUUID();
+  const stmts: BatchItem<'sqlite'>[] = [
+    db.insert(marks).values({
+      id,
       ownerEmail,
       title: input.title,
       description: input.description,
@@ -126,12 +104,46 @@ export async function createMark(
       managerEmail,
       periodStart,
       status: input.status,
-    })
-    .returning();
+    }),
+  ];
 
+  if (input.tags.length)
+    stmts.push(
+      db.insert(markTags).values(input.tags.map((tag) => ({ markId: id, ownerEmail, tag }))),
+    );
+  if (input.peers.length)
+    stmts.push(
+      db
+        .insert(markPeers)
+        .values(input.peers.map((p) => ({ markId: id, ownerEmail, peerEmail: p.peerEmail }))),
+    );
+  if (input.evidence.length)
+    stmts.push(
+      db.insert(markEvidence).values(
+        input.evidence.map((e) => ({
+          markId: id,
+          ownerEmail,
+          url: e.url,
+          label: e.label ?? null,
+        })),
+      ),
+    );
+  if (input.roadblocks.length)
+    stmts.push(
+      db.insert(markRoadblocks).values(
+        input.roadblocks.map((r) => ({
+          markId: id,
+          ownerEmail,
+          description: r.description,
+          url: r.url ?? null,
+        })),
+      ),
+    );
+
+  await db.batch(asBatch(stmts));
+
+  const row = await getMarkRow(db, id);
   if (!row) throw new Error('mark insert failed');
-
-  await insertChildren(db, row.id, ownerEmail, input);
   return assembleDetail(db, row);
 }
 
@@ -162,49 +174,60 @@ export async function updateMark(
   if (patch.managerEmail !== undefined) scalars.managerEmail = patch.managerEmail;
   if (patch.periodStart !== undefined) scalars.periodStart = patch.periodStart;
   if (patch.status !== undefined) scalars.status = patch.status;
-  await db.update(marks).set(scalars).where(eq(marks.id, row.id));
 
   const owner = row.ownerEmail;
+  const stmts: BatchItem<'sqlite'>[] = [db.update(marks).set(scalars).where(eq(marks.id, row.id))];
+
   if (patch.tags !== undefined) {
-    await db.delete(markTags).where(eq(markTags.markId, row.id));
+    stmts.push(db.delete(markTags).where(eq(markTags.markId, row.id)));
     if (patch.tags.length)
-      await db
-        .insert(markTags)
-        .values(patch.tags.map((tag) => ({ markId: row.id, ownerEmail: owner, tag })));
+      stmts.push(
+        db
+          .insert(markTags)
+          .values(patch.tags.map((tag) => ({ markId: row.id, ownerEmail: owner, tag }))),
+      );
   }
   if (patch.peers !== undefined) {
-    await db.delete(markPeers).where(eq(markPeers.markId, row.id));
+    stmts.push(db.delete(markPeers).where(eq(markPeers.markId, row.id)));
     if (patch.peers.length)
-      await db
-        .insert(markPeers)
-        .values(
-          patch.peers.map((p) => ({ markId: row.id, ownerEmail: owner, peerEmail: p.peerEmail })),
-        );
+      stmts.push(
+        db
+          .insert(markPeers)
+          .values(
+            patch.peers.map((p) => ({ markId: row.id, ownerEmail: owner, peerEmail: p.peerEmail })),
+          ),
+      );
   }
   if (patch.evidence !== undefined) {
-    await db.delete(markEvidence).where(eq(markEvidence.markId, row.id));
+    stmts.push(db.delete(markEvidence).where(eq(markEvidence.markId, row.id)));
     if (patch.evidence.length)
-      await db.insert(markEvidence).values(
-        patch.evidence.map((e) => ({
-          markId: row.id,
-          ownerEmail: owner,
-          url: e.url,
-          label: e.label ?? null,
-        })),
+      stmts.push(
+        db.insert(markEvidence).values(
+          patch.evidence.map((e) => ({
+            markId: row.id,
+            ownerEmail: owner,
+            url: e.url,
+            label: e.label ?? null,
+          })),
+        ),
       );
   }
   if (patch.roadblocks !== undefined) {
-    await db.delete(markRoadblocks).where(eq(markRoadblocks.markId, row.id));
+    stmts.push(db.delete(markRoadblocks).where(eq(markRoadblocks.markId, row.id)));
     if (patch.roadblocks.length)
-      await db.insert(markRoadblocks).values(
-        patch.roadblocks.map((r) => ({
-          markId: row.id,
-          ownerEmail: owner,
-          description: r.description,
-          url: r.url ?? null,
-        })),
+      stmts.push(
+        db.insert(markRoadblocks).values(
+          patch.roadblocks.map((r) => ({
+            markId: row.id,
+            ownerEmail: owner,
+            description: r.description,
+            url: r.url ?? null,
+          })),
+        ),
       );
   }
+
+  await db.batch(asBatch(stmts));
 
   const fresh = await getMarkRow(db, row.id);
   return assembleDetail(db, fresh ?? row);
@@ -232,13 +255,16 @@ export interface ListOpts {
   order?: 'asc' | 'desc';
 }
 
-const SORTABLE: Record<string, SQL | AnySQLiteColumn> = {
-  createdAt: marks.createdAt,
-  periodStart: marks.periodStart,
-  impact: marks.impact,
-  complexity: marks.complexity,
-  timeliness: marks.timeliness,
-};
+// A Map (rather than a plain object) has no prototype chain to accidentally
+// resolve through, so a crafted `?sort=constructor`/`__proto__`/`toString`
+// simply misses and falls back to createdAt below.
+const SORTABLE = new Map<string, SQL | AnySQLiteColumn>([
+  ['createdAt', marks.createdAt],
+  ['periodStart', marks.periodStart],
+  ['impact', marks.impact],
+  ['complexity', marks.complexity],
+  ['timeliness', marks.timeliness],
+]);
 
 // Visible marks for the requester, narrowed by filters/search, sorted, with
 // tags + peers batch-loaded (not per-row) onto each summary row. No pagination.
@@ -265,7 +291,8 @@ export async function listMarks(
     conditions.push(inArray(marks.id, tagged));
   }
 
-  const sortCol = (opts.sort && SORTABLE[opts.sort]) || marks.createdAt;
+  const sortCol =
+    (opts.sort !== undefined ? SORTABLE.get(opts.sort) : undefined) ?? marks.createdAt;
   const dir = opts.order === 'asc' ? asc : desc;
   const rows = await db
     .select()

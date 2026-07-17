@@ -3,6 +3,7 @@ import {
   CreateMarkSchema,
   DimensionSchema,
   OwnershipSchema,
+  UpdateMarkSchema,
   UpdateProfileSchema,
   UpsertReviewSchema,
 } from './index';
@@ -75,6 +76,37 @@ describe('CreateMarkSchema', () => {
     expect(CreateMarkSchema.safeParse({ ...base, evidence: [{ url: 'not-a-url' }] }).success).toBe(
       false,
     );
+  });
+
+  it('dedupes duplicate tags (case-sensitive exact match), preserving order', () => {
+    const parsed = CreateMarkSchema.parse({ ...base, tags: ['infra', 'infra', 'docs', 'Infra'] });
+    expect(parsed.tags).toEqual(['infra', 'docs', 'Infra']);
+  });
+
+  it('dedupes duplicate peer emails, keeping the first occurrence', () => {
+    const parsed = CreateMarkSchema.parse({
+      ...base,
+      peers: [
+        { peerEmail: 'a@example.com' },
+        { peerEmail: 'b@example.com' },
+        { peerEmail: 'a@example.com' },
+      ],
+    });
+    expect(parsed.peers).toEqual([{ peerEmail: 'a@example.com' }, { peerEmail: 'b@example.com' }]);
+  });
+});
+
+describe('UpdateMarkSchema', () => {
+  it('dedupes duplicate tags when present in a partial update', () => {
+    const parsed = UpdateMarkSchema.parse({ tags: ['x', 'x', 'y'] });
+    expect(parsed.tags).toEqual(['x', 'y']);
+  });
+
+  it('dedupes duplicate peer emails when present in a partial update', () => {
+    const parsed = UpdateMarkSchema.parse({
+      peers: [{ peerEmail: 'p@example.com' }, { peerEmail: 'p@example.com' }],
+    });
+    expect(parsed.peers).toEqual([{ peerEmail: 'p@example.com' }]);
   });
 });
 
