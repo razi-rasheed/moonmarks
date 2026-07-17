@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { CreateItemSchema, UpdateProfileSchema } from '@moonmarks/shared';
+import { CreateItemSchema, CreateMarkSchema, UpdateProfileSchema } from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
@@ -7,6 +7,8 @@ import { cors } from 'hono/cors';
 import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
+import { canReadMark } from './lib/authz';
+import { createMark, deleteMark, getMarkDetail, getMarkRow } from './lib/marks';
 import { ensureProfile, getProfileByEmail, updateProfileByEmail } from './lib/profile';
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
@@ -90,6 +92,35 @@ const routes = app
     const [deleted] = await db.delete(items).where(eq(items.id, id)).returning({ id: items.id });
     if (!deleted) throw new ApiError(404, 'not_found', `Item ${id} not found`);
     return c.json({ id: deleted.id });
+  })
+  .post(
+    '/api/marks',
+    zValidator('json', CreateMarkSchema, (result) => {
+      if (!result.success) throw new ApiError(400, 'validation_error', 'Invalid request body');
+    }),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const mark = await createMark(db, c.get('user').email, c.req.valid('json'), Date.now());
+      return c.json(mark, 201);
+    },
+  )
+  // NOTE: a later task's static GET /api/marks (list) must be registered
+  // BEFORE this param route — Hono matches in registration order.
+  .get('/api/marks/:id', async (c) => {
+    const db = drizzle(c.env.DB);
+    const row = await getMarkRow(db, c.req.param('id'));
+    // 404 (not 403) for unreadable marks so existence isn't leaked.
+    if (!row || !(await canReadMark(db, row, c.get('user').email)))
+      throw new ApiError(404, 'not_found', 'Mark not found');
+    return c.json(await getMarkDetail(db, row));
+  })
+  .delete('/api/marks/:id', async (c) => {
+    const db = drizzle(c.env.DB);
+    const row = await getMarkRow(db, c.req.param('id'));
+    if (!row || row.ownerEmail !== c.get('user').email)
+      throw new ApiError(404, 'not_found', 'Mark not found');
+    await deleteMark(db, row.id);
+    return c.json({ id: row.id });
   });
 
 export type AppType = typeof routes;
