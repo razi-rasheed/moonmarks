@@ -1,5 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
-import { CreateItemSchema } from '@moonmarks/shared';
+import { CreateItemSchema, UpdateProfileSchema } from '@moonmarks/shared';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/d1';
 import { Hono } from 'hono';
@@ -7,6 +7,7 @@ import { cors } from 'hono/cors';
 import { accessMiddleware, type Bindings, type Variables } from './access';
 import { items } from './db/schema';
 import { ApiError, onError } from './errors';
+import { ensureProfile, getProfileByEmail, updateProfileByEmail } from './lib/profile';
 
 const app = new Hono<{ Bindings: Bindings; Variables: Variables }>();
 
@@ -33,7 +34,29 @@ app.use('/api/*', accessMiddleware);
 // CRITICAL: chain every route in ONE expression so endpoint types accumulate
 // onto `routes`. AppType is inferred from this value, not from `app`.
 const routes = app
-  .get('/api/me', (c) => c.json(c.get('user')))
+  .get('/api/me', async (c) => {
+    const db = drizzle(c.env.DB);
+    const profile = await ensureProfile(db, c.get('user'));
+    return c.json(profile);
+  })
+  .get('/api/profile', async (c) => {
+    const db = drizzle(c.env.DB);
+    const profile = await getProfileByEmail(db, c.get('user').email);
+    if (!profile) throw new ApiError(404, 'not_found', 'Profile not found');
+    return c.json(profile);
+  })
+  .patch(
+    '/api/profile',
+    zValidator('json', UpdateProfileSchema, (result) => {
+      if (!result.success) throw new ApiError(400, 'validation_error', 'Invalid request body');
+    }),
+    async (c) => {
+      const db = drizzle(c.env.DB);
+      const updated = await updateProfileByEmail(db, c.get('user').email, c.req.valid('json'));
+      if (!updated) throw new ApiError(404, 'not_found', 'Profile not found');
+      return c.json(updated);
+    },
+  )
   .get('/api/health', async (c) => {
     try {
       await c.env.DB.prepare('SELECT 1').first();

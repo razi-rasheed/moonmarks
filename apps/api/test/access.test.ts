@@ -16,7 +16,7 @@ describe('accessMiddleware', () => {
     const call = appWith({ ACCESS_DEV_BYPASS: 'true', DEV_USER_EMAIL: 'dev@example.com' });
     const res = await call();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ email: 'dev@example.com', sub: 'dev-user' });
+    expect(await res.json()).toEqual({ email: 'dev@example.com', sub: 'dev-dev@example.com' });
   });
 
   it('returns 401 when no token is present and bypass is off', async () => {
